@@ -63,8 +63,9 @@ the rest of the document.
 
 ## How it works
 
-1. **Fetch.** The server retrieves the raw HTML with a 5 second timeout and a real
-   browser user agent.
+1. **Fetch.** The scheme is optional — `naseemalhaya.com`, `www.foo.com/bar` and
+   `https://foo.com` all resolve. The server then retrieves the raw HTML with an
+   8 second timeout and a real browser user agent.
 2. **Assess.** A deterministic scanner matches the markup against a fixed schedule of
    offenses. No model participates in detection, so the same page always produces the
    same receipt.
