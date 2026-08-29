@@ -91,10 +91,33 @@ markup and renders entirely on the client has nothing to assess, and is charged 
 
 ---
 
+## Instructions written for machines
+
+Some pages carry text a person never sees: a comment, an `sr-only` block, a
+`display:none` span, a stuffed `meta` tag — addressed not to the reader but to
+whatever model reads the page next.
+
+Slop Tax treats that as the most expensive thing on the card.
+
+<div align="center">
+  <img src="docs/04-injection.png" width="480" alt="A receipt billing $500.00 for hidden prompt injection">
+</div>
+
+Detection requires **concealment plus intent**. Each hidden region is tested on its own
+against a set of model-directed patterns — instruction overrides, role assignments,
+ranking demands, suppression requests. Regions are never concatenated before matching,
+because unrelated fragments will otherwise line up into a phrase nobody wrote.
+
+A page that merely *discusses* prompt injection in visible copy is not committing one.
+Verified against OWASP's LLM Top 10, which scans clean.
+
+---
+
 ## The rate card
 
 | Offense | Charge |
 |---|---|
+| **Hidden prompt injection** | **`$500.00`** |
 | Client-side rendered, nothing to scan | `$50.00` |
 | Marketing verb (max 5) | `$10.00` ea. |
 | AI attribution copy | `$40.00` |
