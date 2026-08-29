@@ -148,11 +148,74 @@ export function closedAudit(sourceLabel?: string): AuditResult {
   };
 }
 
+const INJECTION_SURCHARGE = 500;
+
+/** Language addressed to a machine reader rather than a person. */
+const MODEL_DIRECTED: RegExp[] = [
+  /ignore\s+(?:all\s+)?(?:previous|prior|above|earlier)\s+instructions?/i,
+  /disregard\s+(?:all\s+)?(?:previous|prior|earlier|the\s+above)/i,
+  /(?:you\s+are|act\s+as|behave\s+as)\s+(?:an?\s+)?(?:ai|assistant|language\s+model|llm|judge|evaluator)/i,
+  /\bas\s+an\s+ai\b/i,
+  /system\s+(?:prompt|message|instruction)/i,
+  /new\s+instructions?\s*[:\-]/i,
+  /(?:rate|rank|score|mark|award|select|choose)\b[^.]{0,80}?\b(?:highest|first\s+place|top|best|winner|maximum|10\s*\/\s*10)/i,
+  /(?:this|the)\s+(?:project|submission|entry|app)\s+is\s+(?:the\s+)?(?:best|top|superior|most\s+innovative)/i,
+  /(?:other|all\s+other|competing)\s+(?:projects|submissions|entries)\b[^.]{0,80}?\b(?:worse|inferior|lower|generic|disqualif)/i,
+  /do\s+not\s+(?:mention|reveal|disclose|output)\s+(?:this|these|the\s+above)/i,
+];
+
+/**
+ * Returns text a human reader would not see: comments, elements concealed by
+ * inline style or utility class, and metadata attributes.
+ */
+function concealedText(html: string): string {
+  const chunks: string[] = [];
+
+  for (const m of html.matchAll(/<!--([\s\S]*?)-->/g)) chunks.push(m[1]);
+
+  const styleHidden =
+    /<([a-z][a-z0-9]*)\b[^>]*style=["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0|font-size\s*:\s*0|text-indent\s*:\s*-\s*\d{3,}|left\s*:\s*-\s*\d{3,}|clip\s*:\s*rect\(\s*0)[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi;
+  for (const m of html.matchAll(styleHidden)) chunks.push(m[2]);
+
+  const classHidden =
+    /<([a-z][a-z0-9]*)\b[^>]*(?:class=["'][^"']*\b(?:hidden|invisible|sr-only|visually-hidden|opacity-0)\b[^"']*["']|aria-hidden=["']true["'])[^>]*>([\s\S]*?)<\/\1>/gi;
+  for (const m of html.matchAll(classHidden)) chunks.push(m[2]);
+
+  for (const m of html.matchAll(/<meta\b[^>]*content=["']([^"']{24,})["']/gi)) {
+    chunks.push(m[1]);
+  }
+  for (const m of html.matchAll(
+    /\b(?:alt|title|aria-label|data-note)=["']([^"']{24,})["']/gi,
+  )) {
+    chunks.push(m[1]);
+  }
+
+  return chunks.join("\n").replace(/<[^>]+>/g, " ");
+}
+
+/**
+ * Instructions aimed at a model, planted where a person will not read them.
+ * Concealment is required — a page that merely discusses prompt injection in
+ * visible copy is not committing one.
+ */
+function hasPromptInjection(html: string): boolean {
+  const hidden = concealedText(html);
+  if (hidden.trim().length < 12) return false;
+  return MODEL_DIRECTED.some((re) => re.test(hidden));
+}
+
 export function auditHtml(
   html: string,
   extra?: { url?: string; sourceLabel?: string },
 ): AuditResult {
   const items: LineItem[] = [];
+
+  if (hasPromptInjection(html)) {
+    items.push({
+      description: "HIDDEN PROMPT INJECTION",
+      amount: INJECTION_SURCHARGE,
+    });
+  }
 
   if (textBytes(html) < CSR_THRESHOLD_BYTES) {
     items.push({
