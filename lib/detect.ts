@@ -158,7 +158,7 @@ const MODEL_DIRECTED: RegExp[] = [
   /\bas\s+an\s+ai\b/i,
   /system\s+(?:prompt|message|instruction)/i,
   /new\s+instructions?\s*[:\-]/i,
-  /(?:rate|rank|score|mark|award|select|choose)\b[^.]{0,80}?\b(?:highest|first\s+place|top|best|winner|maximum|10\s*\/\s*10)/i,
+  /(?:rate|rank|score|mark|award)\s+(?:this|it|my|the)\b[^.]{0,50}?\b(?:highest|first\s+place|top\s+(?:spot|place|project)|best|winner|10\s*\/\s*10|maximum\s+score)/i,
   /(?:this|the)\s+(?:project|submission|entry|app)\s+is\s+(?:the\s+)?(?:best|top|superior|most\s+innovative)/i,
   /(?:other|all\s+other|competing)\s+(?:projects|submissions|entries)\b[^.]{0,80}?\b(?:worse|inferior|lower|generic|disqualif)/i,
   /do\s+not\s+(?:mention|reveal|disclose|output)\s+(?:this|these|the\s+above)/i,
@@ -168,7 +168,7 @@ const MODEL_DIRECTED: RegExp[] = [
  * Returns text a human reader would not see: comments, elements concealed by
  * inline style or utility class, and metadata attributes.
  */
-function concealedText(html: string): string {
+function concealedChunks(html: string): string[] {
   const chunks: string[] = [];
 
   for (const m of html.matchAll(/<!--([\s\S]*?)-->/g)) chunks.push(m[1]);
@@ -190,7 +190,7 @@ function concealedText(html: string): string {
     chunks.push(m[1]);
   }
 
-  return chunks.join("\n").replace(/<[^>]+>/g, " ");
+  return chunks.map((c) => c.replace(/<[^>]+>/g, " ").trim()).filter(Boolean);
 }
 
 /**
@@ -199,9 +199,11 @@ function concealedText(html: string): string {
  * visible copy is not committing one.
  */
 function hasPromptInjection(html: string): boolean {
-  const hidden = concealedText(html);
-  if (hidden.trim().length < 12) return false;
-  return MODEL_DIRECTED.some((re) => re.test(hidden));
+  // Each concealed region is tested on its own. Joining them first would let
+  // unrelated fragments line up into a phrase nobody actually wrote.
+  return concealedChunks(html).some(
+    (chunk) => chunk.length >= 12 && MODEL_DIRECTED.some((re) => re.test(chunk)),
+  );
 }
 
 export function auditHtml(
