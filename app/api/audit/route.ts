@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auditorNote } from "@/lib/auditor";
-import { auditHtml, closedAudit } from "@/lib/detect";
+import { auditHtml, closedAudit, normalizeUrl } from "@/lib/detect";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,16 +40,9 @@ export async function POST(request: Request) {
     const url = typeof body.url === "string" ? body.url.trim() : "";
     if (!url) return closed();
 
-    let parsed: URL;
-    try {
-      parsed = new URL(url);
-    } catch {
-      return closed();
-    }
-
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return closed();
-    }
+    const normalized = normalizeUrl(url);
+    if (!normalized) return closed();
+    const parsed = new URL(normalized);
 
     const html = await fetchHtml(parsed.toString());
     if (html === null) return closed();

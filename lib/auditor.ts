@@ -4,7 +4,7 @@ const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const NOTE_TIMEOUT_MS = 3500;
 
 function defaultModel(): string {
-  return process.env.OPENROUTER_MODEL ?? "openai/gpt-oss-20b:free";
+  return process.env.OPENROUTER_MODEL ?? "google/gemini-2.5-flash";
 }
 
 export async function auditorNote(result: AuditResult): Promise<string | null> {

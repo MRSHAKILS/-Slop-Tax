@@ -69,11 +69,11 @@ export function AuditDesk() {
           <input
             id="url"
             name="url"
-            type="url"
+            type="text"
             inputMode="url"
             autoComplete="url"
             spellCheck={false}
-            placeholder="https://"
+            placeholder="naseemalhaya.com"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />

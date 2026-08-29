@@ -84,11 +84,11 @@ export function Receipt({ result }: { result: AuditResult }) {
           <header className="receipt-head">
             <p className="store-name">SLOP TAX</p>
             <p>DEPT OF DERIVATIVE DESIGN</p>
-            <p>400 CIVIC CENTER PLAZA</p>
-            <p>FLOOR 4, WEST ANNEX</p>
+            <p>MOAR DHANMONDI 27, LEVEL 7</p>
+            <p>DHAKA</p>
             <div className="receipt-meta">
               <p>REGISTER #04</p>
-              <p>CASHIER: CLAUDE</p>
+              <p>CASHIER: AUTOMATED</p>
               <p>
                 {date}&nbsp;&nbsp;{time}
               </p>

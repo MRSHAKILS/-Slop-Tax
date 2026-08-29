@@ -250,3 +250,30 @@ export function auditHtml(
     scannedAt: new Date().toISOString(),
   };
 }
+
+/**
+ * Accepts what people actually type. "naseemalhaya.com", "www.foo.com/bar",
+ * "//foo.com" and "HTTP://Foo.com" all resolve. Returns null if unusable.
+ */
+export function normalizeUrl(input: string): string | null {
+  let candidate = input.trim();
+  if (!candidate) return null;
+
+  candidate = candidate.replace(/^\/+/, "");
+  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(candidate)) {
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) return null;
+    candidate = `https://${candidate}`;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(candidate);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  if (!parsed.hostname || !parsed.hostname.includes(".")) {
+    if (parsed.hostname !== "localhost") return null;
+  }
+  return parsed.toString();
+}
